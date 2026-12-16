@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Counter" />
+  <meta name="theme-color" content="#dbeafe" />
+  <title>Counter</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="icon" type="image/png" href="icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-1: #dbeafe;
+      --bg-2: #ede9fe;
+      --bg-3: #cffafe;
+      --bg-4: #fce7f3;
+      --glass-bg: rgba(255, 255, 255, 0.46);
+      --glass-bg-strong: rgba(255, 255, 255, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.74);
+      --glass-shadow: 0 12px 36px rgba(31, 38, 135, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.85);
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.14);
+      --accent-grad: linear-gradient(135deg, rgba(59, 130, 246, 0.88), rgba(99, 102, 241, 0.88));
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --success: #10b981;
+      --input-bg: rgba(255, 255, 255, 0.7);
+      --chip-bg: rgba(255, 255, 255, 0.55);
+      --dock-bg: rgba(255, 255, 255, 0.65);
+    }
+
+    [data-theme="dark"] {
+      --bg-1: #0b1120;
+      --bg-2: #1e1b4b;
+      --bg-3: #083344;
+      --bg-4: #2e1065;
+      --glass-bg: rgba(20, 28, 48, 0.52);
+      --glass-bg-strong: rgba(25, 34, 58, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.18);
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.18);
+      --accent-grad: linear-gradient(135deg, rgba(59, 130, 246, 0.85), rgba(139, 92, 246, 0.85));
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --success: #34d399;
+      --input-bg: rgba(15, 23, 42, 0.65);
+      --chip-bg: rgba(255, 255, 255, 0.08);
+      --dock-bg: rgba(15, 23, 42, 0.74);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans Thai', sans-serif;
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: radial-gradient(circle at 15% 15%, var(--bg-1), transparent 50%),
+                  radial-gradient(circle at 85% 20%, var(--bg-2), transparent 50%),
+                  radial-gradient(circle at 75% 85%, var(--bg-3), transparent 55%),
+                  radial-gradient(circle at 20% 80%, var(--bg-4), transparent 50%),
+                  var(--bg-1);
+      background-attachment: fixed;
+      transition: color 0.3s ease;
+    }
+
+    .ambient-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.55;
+      z-index: -1;
+      pointer-events: none;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 320px; height: 320px; background: #60a5fa; top: -80px; left: -60px; }
+    .orb-2 { width: 360px; height: 360px; background: #a78bfa; bottom: -100px; right: -80px; animation-delay: -6s; }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(40px, 30px) scale(1.12); }
+    }
+
+    .app-shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom));
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      border-radius: 26px;
+      transition: transform 0.2s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      margin-bottom: 16px;
+      border-radius: 22px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-dot {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      background: var(--accent-grad);
+      position: relative; flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(59, 130, 246, 0.38), inset 0 2px 4px rgba(255, 255, 255, 0.65);
+    }
+    .brand-dot::before {
+      content: ''; position: absolute; top: 3px; left: 18%; width: 64%; height: 36%;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0));
+      pointer-events: none;
+    }
+    .brand h1 { font-size: 1.05rem; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+    .brand small { display: block; font-size: 0.72rem; color: var(--text-sub); }
+    .top-actions { display: flex; gap: 8px; align-items: center; }
+
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 14px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg-strong);
+      color: var(--text-main);
+      cursor: pointer; display: grid; place-items: center;
+      font-size: 1rem; transition: transform 0.15s ease;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .desktop-nav { display: none; gap: 6px; padding: 4px; border-radius: 16px; background: var(--chip-bg); }
+    .nav-pill {
+      border: none; background: transparent; color: var(--text-sub);
+      padding: 8px 16px; border-radius: 12px; font-weight: 600; font-size: 0.88rem;
+      cursor: pointer; font-family: inherit; transition: all 0.2s ease;
+    }
+    .nav-pill.active {
+      background: var(--glass-bg-strong); color: var(--accent);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    /* Home Responsive Grid (Mobile: Hero -> Today -> Cycle | Desktop: 2 cols) */
+    .home-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        "hero"
+        "today"
+        "cycle";
+      gap: 16px;
+    }
+    .area-hero { grid-area: hero; }
+    .area-today { grid-area: today; }
+    .area-cycle { grid-area: cycle; }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 880px) {
+      .app-shell { padding: 24px 24px 40px; }
+      .desktop-nav { display: flex; }
+      .mobile-dock { display: none !important; }
+      .home-grid {
+        grid-template-columns: 1.05fr 0.95fr;
+        grid-template-areas:
+          "hero today"
+          "cycle today";
+        align-items: start;
+      }
+      .bento-grid { grid-template-columns: 1.05fr 0.95fr; align-items: start; }
+    }
+
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .card-pad { padding: 20px; }
+    .section-title {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 0 0 14px; font-size: 0.95rem; font-weight: 700;
+    }
+
+    /* Hero Counter Card */
+    .hero-card {
+      text-align: center;
+      padding: 26px 20px 22px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-card.warn-glow {
+      border-color: rgba(245, 158, 11, 0.75);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18), var(--glass-shadow);
+    }
+    .hero-card.danger-glow {
+      border-color: rgba(239, 68, 68, 0.75);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18), var(--glass-shadow);
+    }
+    .interval-label { font-size: 0.82rem; color: var(--text-sub); margin-bottom: 6px; }
+    .interval-timer {
+      font-size: 2rem; font-weight: 700; letter-spacing: -0.02em;
+      margin-bottom: 6px; font-variant-numeric: tabular-nums;
+    }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      background: var(--accent-soft); color: var(--accent);
+      margin-bottom: 20px;
+    }
+    .status-pill.warn { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
+    .status-pill.danger { background: rgba(239, 68, 68, 0.18); color: var(--danger); }
+
+    /* Hero Liquid Button + Effects */
+    .hero-btn-wrap {
+      display: flex; justify-content: center; margin: 6px 0 18px;
+      position: relative;
+    }
+    .hero-btn {
+      width: 164px; height: 164px; border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      background: var(--accent-grad);
+      color: #fff; cursor: pointer; position: relative;
+      overflow: hidden;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 18px 38px rgba(59, 130, 246, 0.38), inset 0 2px 6px rgba(255, 255, 255, 0.65);
+      transition: transform 0.18s cubic-bezier(.34,1.56,.64,1), box-shadow 0.2s ease, opacity 0.2s;
+      font-family: inherit;
+      user-select: none;
+    }
+    .hero-btn::before {
+      content: ''; position: absolute; top: 8px; left: 18%; width: 64%; height: 34%;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.52), rgba(255,255,255,0));
+      pointer-events: none;
+    }
+    .hero-btn:hover { transform: translateY(-2px) scale(1.02); }
+    .hero-btn:active { transform: scale(0.91); }
+    .hero-btn:disabled { opacity: 0.72; cursor: wait; transform: none; }
+    .hero-btn .plus { font-size: 2.6rem; line-height: 1; font-weight: 300; transition: transform 0.2s ease; }
+    .hero-btn .label { font-size: 0.92rem; font-weight: 600; margin-top: 4px; }
+
+    .hero-btn.pop-success {
+      animation: springPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes springPop {
+      0% { transform: scale(0.92); }
+      55% { transform: scale(1.08); box-shadow: 0 0 0 14px rgba(96, 165, 250, 0.22), 0 18px 38px rgba(59, 130, 246, 0.45); }
+      100% { transform: scale(1); }
+    }
+
+    .btn-ripple {
+      position: absolute; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.45);
+      transform: scale(0);
+      animation: rippleOut 0.65s ease-out forwards;
+      pointer-events: none;
+    }
+    @keyframes rippleOut {
+      to { transform: scale(3.2); opacity: 0; }
+    }
+
+    .float-plus {
+      position: absolute; top: 10px; left: 50%;
+      transform: translateX(-50%);
+      font-size: 1.5rem; font-weight: 800; color: var(--accent);
+      text-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+      pointer-events: none; z-index: 5;
+      animation: floatUpFade 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.7); }
+      25% { opacity: 1; transform: translate(-50%, -14px) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -56px) scale(0.95); }
+    }
+
+    .secondary-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .glass-btn {
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg-strong);
+      color: var(--text-main);
+      padding: 10px 16px; border-radius: 16px;
+      font-size: 0.86rem; font-weight: 600; cursor: pointer;
+      font-family: inherit; display: inline-flex; align-items: center; gap: 6px;
+      transition: transform 0.15s ease, background 0.2s;
+    }
+    .glass-btn:active { transform: scale(0.96); }
+    .glass-btn.primary { background: var(--accent-grad); color: #fff; border-color: rgba(255,255,255,0.4); }
+
+    /* Cycle Card */
+    .cycle-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .cycle-badge {
+      display: inline-block; padding: 4px 10px; border-radius: 10px;
+      background: var(--accent-soft); color: var(--accent);
+      font-size: 0.78rem; font-weight: 700; margin-bottom: 6px;
+    }
+    .cycle-stats { display: flex; gap: 18px; margin: 12px 0; }
+    .cycle-stat strong { font-size: 1.35rem; display: block; line-height: 1.1; }
+    .cycle-stat span { font-size: 0.76rem; color: var(--text-sub); }
+    .progress-track {
+      width: 100%; height: 10px; border-radius: 999px;
+      background: var(--chip-bg); overflow: hidden; margin: 8px 0 6px;
+      border: 1px solid var(--glass-border);
+    }
+    .progress-fill {
+      height: 100%; border-radius: 999px;
+      background: var(--accent-grad); transition: width 0.4s ease;
+    }
+    .progress-fill.warn { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-sub); }
+
+    /* KPI Row */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .kpi-box {
+      padding: 14px; border-radius: 18px;
+      background: var(--chip-bg); border: 1px solid var(--glass-border);
+    }
+    .kpi-box .val { font-size: 1.4rem; font-weight: 700; line-height: 1.2; }
+    .kpi-box .lbl { font-size: 0.76rem; color: var(--text-sub); margin-top: 2px; }
+
+    /* Log List */
+    .log-list { display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; padding-right: 2px; }
+    .log-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 14px; border-radius: 18px;
+      background: var(--chip-bg); border: 1px solid var(--glass-border);
+    }
+    .log-time { font-weight: 700; font-size: 0.96rem; font-variant-numeric: tabular-nums; }
+    .log-meta { font-size: 0.76rem; color: var(--text-sub); margin-top: 2px; }
+    .log-tag {
+      display: inline-block; padding: 2px 7px; border-radius: 6px;
+      background: var(--accent-soft); color: var(--accent); font-size: 0.68rem; font-weight: 600;
+      margin-left: 6px;
+    }
+    .log-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .mini-btn {
+      width: 32px; height: 32px; border-radius: 10px; border: none;
+      background: var(--glass-bg-strong); color: var(--text-sub);
+      cursor: pointer; display: grid; place-items: center; font-size: 0.85rem;
+    }
+    .mini-btn:hover { color: var(--text-main); }
+    .mini-btn.del:hover { color: var(--danger); }
+
+    /* Calendar */
+    .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+    .cal-weekdays div { font-size: 0.74rem; font-weight: 600; color: var(--text-sub); padding-bottom: 6px; }
+    .cal-day {
+      aspect-ratio: 1; border-radius: 14px; border: 1px solid transparent;
+      background: var(--chip-bg); color: var(--text-main);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; position: relative; font-size: 0.86rem; font-weight: 600;
+      transition: transform 0.15s, border-color 0.2s;
+    }
+    .cal-day.empty { background: transparent; cursor: default; }
+    .cal-day.today { border-color: var(--accent); }
+    .cal-day.selected { background: var(--accent-grad); color: #fff; box-shadow: 0 6px 16px rgba(59,130,246,0.35); }
+    .cal-count { font-size: 0.65rem; opacity: 0.85; font-weight: 700; }
+    .cal-cycle-mark { position: absolute; top: 3px; right: 4px; font-size: 0.65rem; }
+
+    /* Segmented Control */
+    .segmented {
+      display: inline-flex; padding: 4px; border-radius: 16px;
+      background: var(--chip-bg); border: 1px solid var(--glass-border);
+      margin-bottom: 16px; width: 100%;
+    }
+    .seg-btn {
+      flex: 1; border: none; background: transparent; color: var(--text-sub);
+      padding: 9px 12px; border-radius: 12px; font-weight: 600; font-size: 0.85rem;
+      cursor: pointer; font-family: inherit; transition: all 0.2s;
+    }
+    .seg-btn.active { background: var(--glass-bg-strong); color: var(--accent); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+
+    .chart-wrap { position: relative; height: 240px; width: 100%; }
+
+    /* Mobile Floating Dock */
+    .mobile-dock {
+      position: fixed; bottom: calc(14px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      width: calc(100% - 32px); max-width: 420px;
+      display: flex; justify-content: space-around; padding: 8px;
+      border-radius: 26px; background: var(--dock-bg);
+      backdrop-filter: blur(28px) saturate(200%);
+      -webkit-backdrop-filter: blur(28px) saturate(200%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.18);
+      z-index: 40;
+    }
+    .dock-btn {
+      flex: 1; border: none; background: transparent; color: var(--text-sub);
+      padding: 8px 6px; border-radius: 18px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-family: inherit; font-size: 0.72rem; font-weight: 600;
+    }
+    .dock-btn .ico { font-size: 1.15rem; }
+    .dock-btn.active { background: var(--accent-soft); color: var(--accent); }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; animation: fadeIn 0.22s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Modals + Fix iOS datetime-local overflow */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px; z-index: 80;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 420px; padding: 22px;
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      border-radius: 26px; box-shadow: var(--glass-shadow);
+      overflow: hidden;
+    }
+    .modal-card h3 { margin: 0 0 14px; font-size: 1.05rem; }
+    .field { margin-bottom: 12px; width: 100%; overflow: hidden; }
+    .field label { display: block; font-size: 0.8rem; color: var(--text-sub); margin-bottom: 5px; font-weight: 600; }
+    .field input {
+      display: block;
+      width: 100%; max-width: 100%; min-width: 0;
+      padding: 11px 13px; border-radius: 14px;
+      border: 1px solid var(--glass-border); background: var(--input-bg);
+      color: var(--text-main); font-family: inherit; font-size: 0.92rem;
+      -webkit-appearance: none; appearance: none;
+    }
+    .field input[type="datetime-local"] {
+      min-height: 44px;
+      line-height: 1.2;
+    }
+    .chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      border: 1px solid var(--glass-border); background: var(--chip-bg);
+      color: var(--text-main); padding: 6px 11px; border-radius: 999px;
+      font-size: 0.78rem; cursor: pointer; font-family: inherit;
+    }
+    .chip:hover { background: var(--accent-soft); color: var(--accent); }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed; top: calc(18px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      width: calc(100% - 32px); max-width: 420px; z-index: 100;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    }
+    .toast {
+      pointer-events: auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 16px; border-radius: 18px;
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+      font-size: 0.86rem; font-weight: 500;
+    }
+    .toast-btn {
+      border: none; background: var(--accent); color: #fff;
+      padding: 6px 12px; border-radius: 10px; font-size: 0.78rem; font-weight: 700;
+      cursor: pointer; font-family: inherit; white-space: nowrap;
+    }
+    .toast-btn.danger { background: var(--danger); }
+
+    .empty-state { text-align: center; padding: 28px 12px; color: var(--text-sub); font-size: 0.88rem; }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); display: inline-block; margin-right: 5px; }
+    .sync-dot.busy { background: var(--warn); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  </style>
+</head>
+<body>
+  <div class="ambient-orb orb-1"></div>
+  <div class="ambient-orb orb-2"></div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="glass topbar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <h1 id="appTitle">Counter</h1>
+          <small><span class="sync-dot" id="syncDot"></span><span id="syncText">พร้อมใช้งาน</span></small>
+        </div>
+      </div>
+
+      <nav class="desktop-nav">
+        <button class="nav-pill active" data-view="home" onclick="switchView('home')">หน้าหลัก</button>
+        <button class="nav-pill" data-view="calendar" onclick="switchView('calendar')">ปฏิทิน</button>
+        <button class="nav-pill" data-view="analytics" onclick="switchView('analytics')">วิเคราะห์</button>
+      </nav>
+
+      <div class="top-actions">
+        <button class="icon-btn" onclick="toggleTheme()" title="สลับโหมดสี" id="themeBtn">🌙</button>
+        <button class="icon-btn" onclick="openSettingsModal()" title="ตั้งค่าเป้าหมาย">⚙️</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: HOME -->
+    <section id="view-home" class="view active">
+      <div class="home-grid">
+        <!-- Hero Counter -->
+        <div class="glass hero-card area-hero" id="heroCard">
+          <div class="interval-label">ระยะห่างจากครั้งล่าสุด</div>
+          <div class="interval-timer" id="liveInterval">--</div>
+          <div class="status-pill" id="statusPill">กำลังโหลดข้อมูล...</div>
+
+          <div class="hero-btn-wrap" id="heroBtnWrap">
+            <button class="hero-btn" id="heroBtn" onclick="handleQuickAdd(event)">
+              <span class="plus" id="heroPlus">+</span>
+              <span class="label" id="heroLabel">บันทึกตอนนี้</span>
+            </button>
+          </div>
+
+          <div class="secondary-actions">
+            <button class="glass-btn" onclick="openLogModal()">🕒 บันทึกย้อนหลัง</button>
+            <button class="glass-btn" onclick="loadData()">🔄 รีเฟรช</button>
+          </div>
+        </div>
+
+        <!-- Today Summary (Mobile: 2nd | Desktop: Right col) -->
+        <div class="glass card-pad area-today">
+          <div class="section-title">
+            <span>สรุปวันนี้</span>
+            <span style="font-size:0.8rem; color:var(--text-sub);" id="todayDateLabel"></span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="val" id="todayCount">0</div>
+              <div class="lbl">จำนวนครั้งวันนี้</div>
+            </div>
+            <div class="kpi-box">
+              <div class="val" id="todayAvgInterval">-</div>
+              <div class="lbl">ระยะห่างเฉลี่ยวันนี้</div>
+            </div>
+          </div>
+
+          <div class="log-list" id="todayLogList">
+            <div class="empty-state">กำลังโหลดรายการ...</div>
+          </div>
+        </div>
+
+        <!-- Equipment Cycle Card (Mobile: 3rd | Desktop: Left col bottom) -->
+        <div class="glass card-pad area-cycle">
+          <div class="cycle-header">
+            <div>
+              <span class="cycle-badge" id="cycleBadge">รอบที่ 1</span>
+              <div style="font-weight:700; font-size:1rem;" id="cycleEquipName">อุปกรณ์หลัก</div>
+              <div style="font-size:0.76rem; color:var(--text-sub); margin-top:2px;" id="cycleStartText">เริ่มเมื่อ -</div>
+            </div>
+            <button class="glass-btn primary" onclick="openCycleModal()">🔄 เปลี่ยนอุปกรณ์</button>
+          </div>
+
+          <div class="cycle-stats">
+            <div class="cycle-stat">
+              <strong id="cycleUses">0</strong>
+              <span>ครั้งในรอบนี้</span>
+            </div>
+            <div class="cycle-stat">
+              <strong id="cycleDays">0</strong>
+              <span>วันที่ใช้งาน</span>
+            </div>
+          </div>
+
+          <div id="cycleProgressWrap" style="display:none;">
+            <div class="progress-track">
+              <div class="progress-fill" id="cycleProgressFill" style="width:0%;"></div>
+            </div>
+            <div class="progress-meta">
+              <span id="cycleProgressLeft">ความคืบหน้า</span>
+              <span id="cycleProgressRight">0%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: CALENDAR -->
+    <section id="view-calendar" class="view">
+      <div class="bento-grid">
+        <div class="glass card-pad">
+          <div class="cal-header">
+            <button class="icon-btn" onclick="changeMonth(-1)">◀</button>
+            <strong id="calMonthTitle" style="font-size:1rem;"></strong>
+            <button class="icon-btn" onclick="changeMonth(1)">▶</button>
+          </div>
+          <div class="cal-weekdays">
+            <div>อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div>ส</div>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+          <div style="margin-top:12px; font-size:0.75rem; color:var(--text-sub); display:flex; gap:14px;">
+            <span>• ตัวเลข = จำนวนครั้ง</span>
+            <span>🔄 = วันเปลี่ยนอุปกรณ์</span>
+          </div>
+        </div>
+
+        <div class="glass card-pad">
+          <div class="section-title">
+            <span id="selectedDayTitle">เลือกรายวัน</span>
+            <button class="glass-btn" style="padding:6px 12px; font-size:0.78rem;" onclick="openLogModalForSelectedDate()">+ เพิ่มวันนี้</button>
+          </div>
+          <div class="log-list" id="selectedDayLogList">
+            <div class="empty-state">แตะวันที่ในปฏิทินเพื่อดูรายละเอียด</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ANALYTICS -->
+    <section id="view-analytics" class="view">
+      <div class="segmented">
+        <button class="seg-btn active" data-days="7" onclick="setAnalyticsRange(7)">7 วัน</button>
+        <button class="seg-btn" data-days="14" onclick="setAnalyticsRange(14)">14 วัน</button>
+        <button class="seg-btn" data-days="30" onclick="setAnalyticsRange(30)">1 เดือน</button>
+      </div>
+
+      <div class="bento-grid">
+        <div class="stack">
+          <div class="glass card-pad">
+            <div class="section-title">ภาพรวมช่วงเวลา</div>
+            <div class="kpi-grid">
+              <div class="kpi-box">
+                <div class="val" id="anTotal">0</div>
+                <div class="lbl">จำนวนครั้งรวม</div>
+              </div>
+              <div class="kpi-box">
+                <div class="val" id="anAvgDay">0</div>
+                <div class="lbl">เฉลี่ยต่อวัน</div>
+              </div>
+              <div class="kpi-box">
+                <div class="val" id="anAvgInt">-</div>
+                <div class="lbl">ระยะห่างเฉลี่ย</div>
+              </div>
+              <div class="kpi-box">
+                <div class="val" id="anPeakHour">-</div>
+                <div class="lbl">ช่วงใช้บ่อยสุด</div>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="trendChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass card-pad">
+          <div class="section-title">สถิติอายุอุปกรณ์ (รอบเปลี่ยน)</div>
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="val" id="anCycleAvgUses">-</div>
+              <div class="lbl">เฉลี่ยครั้ง / อุปกรณ์ 1 ชิ้น</div>
+            </div>
+            <div class="kpi-box">
+              <div class="val" id="anCycleAvgDays">-</div>
+              <div class="lbl">เฉลี่ยวัน / อุปกรณ์ 1 ชิ้น</div>
+            </div>
+          </div>
+          <div class="log-list" id="cycleHistoryList"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Mobile Floating Glass Dock -->
+  <nav class="mobile-dock">
+    <button class="dock-btn active" data-view="home" onclick="switchView('home')">
+      <span class="ico">🏠</span><span>หน้าหลัก</span>
+    </button>
+    <button class="dock-btn" data-view="calendar" onclick="switchView('calendar')">
+      <span class="ico">📅</span><span>ปฏิทิน</span>
+    </button>
+    <button class="dock-btn" data-view="analytics" onclick="switchView('analytics')">
+      <span class="ico">📊</span><span>วิเคราะห์</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: Manual / Edit Log -->
+  <div class="modal-backdrop" id="logModal">
+    <div class="modal-card">
+      <h3 id="logModalTitle">บันทึกเวลาย้อนหลัง</h3>
+      <input type="hidden" id="editLogId" />
+      <div class="field">
+        <label>วันและเวลา</label>
+        <input type="datetime-local" id="logDateTimeInput" />
+      </div>
+      <div class="field">
+        <label>แท็กด่วน</label>
+        <div class="chips-row">
+          <button type="button" class="chip" onclick="appendNote('logNoteInput','ลืมกด')">ลืมกด</button>
+          <button type="button" class="chip" onclick="appendNote('logNoteInput','บันทึกย้อนหลัง')">บันทึกย้อนหลัง</button>
+          <button type="button" class="chip" onclick="appendNote('logNoteInput','ใช้งานปกติ')">ใช้งานปกติ</button>
+          <button type="button" class="chip" onclick="appendNote('logNoteInput','ใช้งานหนัก')">ใช้งานหนัก</button>
+        </div>
+        <label>หมายเหตุ (ไม่บังคับ)</label>
+        <input type="text" id="logNoteInput" placeholder="เพิ่มรายละเอียด..." />
+      </div>
+      <div class="modal-footer">
+        <button class="glass-btn" onclick="closeModal('logModal')">ยกเลิก</button>
+        <button class="glass-btn primary" onclick="submitLogModal()">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Change Equipment Cycle -->
+  <div class="modal-backdrop" id="cycleModal">
+    <div class="modal-card">
+      <h3>เปลี่ยนอุปกรณ์ / เริ่มรอบใหม่</h3>
+      <p style="font-size:0.84rem; color:var(--text-sub); margin:0 0 14px;">
+        ระบบจะปิดสถิติของอุปกรณ์รอบปัจจุบัน และเริ่มนับรอบใหม่ทันที
+      </p>
+      <div class="field">
+        <label>เหตุผลการเปลี่ยน</label>
+        <div class="chips-row">
+          <button type="button" class="chip" onclick="appendNote('cycleNoteInput','เปลี่ยนตามรอบ')">เปลี่ยนตามรอบ</button>
+          <button type="button" class="chip" onclick="appendNote('cycleNoteInput','เสื่อมสภาพ')">เสื่อมสภาพ</button>
+          <button type="button" class="chip" onclick="appendNote('cycleNoteInput','ชำรุด/ผิดปกติ')">ชำรุด/ผิดปกติ</button>
+          <button type="button" class="chip" onclick="appendNote('cycleNoteInput','ทดลองรุ่นใหม่')">ทดลองรุ่นใหม่</button>
+        </div>
+        <input type="text" id="cycleNoteInput" placeholder="ระบุเหตุผลหรือรุ่นอุปกรณ์..." />
+      </div>
+      <div class="modal-footer">
+        <button class="glass-btn" onclick="closeModal('cycleModal')">ยกเลิก</button>
+        <button class="glass-btn primary" onclick="confirmNewCycle()">ยืนยันเริ่มรอบใหม่</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Settings -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-card">
+      <h3>ตั้งค่าและการแจ้งเตือน</h3>
+      <div class="field">
+        <label>ชื่ออุปกรณ์</label>
+        <input type="text" id="setEquipName" placeholder="เช่น ไส้กรอง, หัวคอยล์, แผ่นกรอง" />
+      </div>
+      <div class="field">
+        <label>ขีดจำกัดต่อวัน (0 = ไม่จำกัด)</label>
+        <input type="number" id="setDailyLimit" min="0" />
+      </div>
+      <div class="field">
+        <label>ระยะห่างขั้นต่ำต่อครั้ง - นาที (0 = ปิด)</label>
+        <input type="number" id="setMinInterval" min="0" />
+      </div>
+      <div class="field">
+        <label>เป้าหมายอายุอุปกรณ์ - จำนวนครั้ง (0 = ปิด)</label>
+        <input type="number" id="setTargetUses" min="0" />
+      </div>
+      <div class="field">
+        <label>เป้าหมายอายุอุปกรณ์ - จำนวนวัน (0 = ปิด)</label>
+        <input type="number" id="setTargetDays" min="0" />
+      </div>
+      <div class="modal-footer">
+        <button class="glass-btn" onclick="closeModal('settingsModal')">ยกเลิก</button>
+        <button class="glass-btn primary" onclick="submitSettings()">บันทึกการตั้งค่า</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzIYw6DlwoNzUtTROekknVkfTweFSvmSp98f_ciYk9_zLh3PYHOEvIQxUQeGIJVmF8j/exec';
+    const CACHE_KEY = 'lc_cache_v1';
+
+    const state = {
+      logs: [],
+      cycles: [],
+      settings: {
+        equipment_name: 'อุปกรณ์หลัก',
+        daily_limit: 0,
+        min_interval_mins: 0,
+        cycle_target_uses: 50,
+        cycle_target_days: 7
+      },
+      view: 'home',
+      calYear: new Date().getFullYear(),
+      calMonth: new Date().getMonth(),
+      selectedDate: toDateKey(new Date()),
+      analyticsDays: 7,
+      chart: null,
+      busy: false
+    };
+
+    // Theme Init
+    (function initTheme() {
+      const saved = localStorage.getItem('lc_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', saved);
+      document.getElementById('themeBtn').textContent = saved === 'dark' ? '☀️' : '🌙';
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', saved === 'dark' ? '#0b1120' : '#dbeafe');
+    })();
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme') || 'light';
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('lc_theme', next);
+      document.getElementById('themeBtn').textContent = next === 'dark' ? '☀️' : '🌙';
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', next === 'dark' ? '#0b1120' : '#dbeafe');
+      if (state.view === 'analytics') renderAnalytics();
+    }
+
+    // Helpers
+    function toDateKey(d) {
+      const yr = d.getFullYear();
+      const mo = String(d.getMonth() + 1).padStart(2, '0');
+      const da = String(d.getDate()).padStart(2, '0');
+      return `${yr}-${mo}-${da}`;
+    }
+
+    function toDatetimeLocal(d) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function formatTime(iso) {
+      return new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function formatThaiDate(dateKey) {
+      const [y, m, d] = dateKey.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+    }
+
+    function formatDuration(mins) {
+      if (!mins || mins <= 0) return 'ครั้งแรก';
+      const d = Math.floor(mins / 1440);
+      const h = Math.floor((mins % 1440) / 60);
+      const m = mins % 60;
+      const parts = [];
+      if (d > 0) parts.push(`${d} วัน`);
+      if (h > 0) parts.push(`${h} ชม.`);
+      if (m > 0 || parts.length === 0) parts.push(`${m} นาที`);
+      return parts.join(' ');
+    }
+
+    function setSync(busy, text) {
+      state.busy = busy;
+      document.getElementById('syncDot').classList.toggle('busy', busy);
+      document.getElementById('syncText').textContent = text;
+      document.getElementById('heroBtn').disabled = busy;
+    }
+
+    // Liquid Button Effects
+    function triggerButtonEffects(ev) {
+      const btn = document.getElementById('heroBtn');
+      const wrap = document.getElementById('heroBtnWrap');
+
+      if (navigator.vibrate) navigator.vibrate(25);
+
+      const rect = btn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      const ripple = document.createElement('span');
+      ripple.className = 'btn-ripple';
+      ripple.style.width = ripple.style.height = size + 'px';
+      const x = (ev && ev.clientX ? ev.clientX - rect.left : rect.width / 2) - size / 2;
+      const y = (ev && ev.clientY ? ev.clientY - rect.top : rect.height / 2) - size / 2;
+      ripple.style.left = x + 'px';
+      ripple.style.top = y + 'px';
+      btn.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 650);
+
+      const floater = document.createElement('span');
+      floater.className = 'float-plus';
+      floater.textContent = '+1';
+      wrap.appendChild(floater);
+      setTimeout(() => floater.remove(), 850);
+    }
+
+    function playSuccessPop() {
+      const btn = document.getElementById('heroBtn');
+      const plus = document.getElementById('heroPlus');
+      const label = document.getElementById('heroLabel');
+      btn.classList.remove('pop-success');
+      void btn.offsetWidth;
+      btn.classList.add('pop-success');
+      plus.textContent = '✓';
+      label.textContent = 'บันทึกแล้ว';
+      setTimeout(() => {
+        plus.textContent = '+';
+        label.textContent = 'บันทึกตอนนี้';
+      }, 900);
+    }
+
+    // Toast System
+    function showToast(message, options = {}) {
+      const wrap = document.getElementById('toastWrap');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.innerHTML = `<span>${message}</span>`;
+
+      if (options.actionLabel && options.onAction) {
+        const btn = document.createElement('button');
+        btn.className = 'toast-btn' + (options.danger ? ' danger' : '');
+        btn.textContent = options.actionLabel;
+        btn.onclick = () => {
+          el.remove();
+          options.onAction();
+        };
+        el.appendChild(btn);
+      }
+
+      wrap.appendChild(el);
+      const duration = options.duration || 3500;
+      if (!options.sticky) {
+        setTimeout(() => { if (el.parentNode) el.remove(); }, duration);
+      }
+      return el;
+    }
+
+    // Fetch API Helpers (text/plain avoids CORS preflight on Apps Script)
+    async function callApi(action, payload, onSuccess, retryLabel = 'ลองใหม่') {
+      setSync(true, 'กำลังบันทึก...');
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, payload })
+        });
+        const json = await res.json();
+        if (!json.success) throw new Error(json.error || 'บันทึกไม่สำเร็จ');
+        setSync(false, 'ซิงก์ล่าสุด ' + formatTime(new Date().toISOString()));
+        onSuccess(json);
+      } catch (err) {
+        setSync(false, 'การเชื่อมต่อขัดข้อง');
+        showToast('บันทึกไม่สำเร็จ: ' + (err.message || 'สัญญาณขาดหาย'), {
+          actionLabel: retryLabel,
+          danger: true,
+          sticky: true,
+          onAction: () => callApi(action, payload, onSuccess, retryLabel)
+        });
+      }
+    }
+
+    async function loadData() {
+      setSync(true, 'กำลังซิงก์...');
+      try {
+        const res = await fetch(API_URL + '?t=' + Date.now());
+        const json = await res.json();
+        if (!json.success) throw new Error(json.error || 'โหลดไม่สำเร็จ');
+        applyData(json.data);
+        setSync(false, 'ซิงก์ล่าสุด ' + formatTime(new Date().toISOString()));
+      } catch (err) {
+        setSync(false, 'ออฟไลน์ / โหลดไม่สำเร็จ');
+        showToast('ไม่สามารถซิงก์ข้อมูลได้', {
+          actionLabel: 'ลองใหม่',
+          sticky: true,
+          onAction: loadData
+        });
+      }
+    }
+
+    function applyData(data) {
+      state.logs = (data.logs || []).sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+      state.cycles = (data.cycles || []).sort((a, b) => a.number - b.number);
+      if (data.settings) state.settings = data.settings;
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) {}
+      renderAll();
+    }
+
+    // Load cached data immediately for instant startup
+    (function bootCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (raw) applyData(JSON.parse(raw));
+      } catch (_) {}
+    })();
+
+    // Actions
+    function handleQuickAdd(ev) {
+      if (state.busy) return;
+      triggerButtonEffects(ev);
+      const nowIso = new Date().toISOString();
+      callApi('addLog', { timestampIso: nowIso, entryType: 'Quick', note: '' }, res => {
+        applyData(res.data);
+        playSuccessPop();
+        showToast('บันทึกเวลา ' + formatTime(nowIso) + ' แล้ว', {
+          actionLabel: 'ยกเลิก (5 วิ)',
+          danger: true,
+          duration: 5000,
+          onAction: () => {
+            callApi('deleteLog', res.newLogId, delRes => {
+              applyData(delRes.data);
+              showToast('ยกเลิกรายการล่าสุดแล้ว');
+            });
+          }
+        });
+      });
+    }
+
+    function openLogModal(logObj = null) {
+      document.getElementById('editLogId').value = logObj ? logObj.id : '';
+      document.getElementById('logModalTitle').textContent = logObj ? 'แก้ไขรายการ' : 'บันทึกเวลาย้อนหลัง';
+      document.getElementById('logDateTimeInput').value = toDatetimeLocal(logObj ? new Date(logObj.timestamp) : new Date());
+      document.getElementById('logNoteInput').value = logObj ? logObj.note : '';
+      document.getElementById('logModal').classList.add('open');
+    }
+
+    function openLogModalForSelectedDate() {
+      const [y, m, d] = state.selectedDate.split('-').map(Number);
+      const now = new Date();
+      const target = new Date(y, m - 1, d, now.getHours(), now.getMinutes());
+      document.getElementById('editLogId').value = '';
+      document.getElementById('logModalTitle').textContent = 'เพิ่มรายการวันที่ ' + formatThaiDate(state.selectedDate);
+      document.getElementById('logDateTimeInput').value = toDatetimeLocal(target);
+      document.getElementById('logNoteInput').value = 'บันทึกย้อนหลัง';
+      document.getElementById('logModal').classList.add('open');
+    }
+
+    function submitLogModal() {
+      const id = document.getElementById('editLogId').value;
+      const dtVal = document.getElementById('logDateTimeInput').value;
+      const note = document.getElementById('logNoteInput').value.trim();
+      if (!dtVal) return showToast('กรุณาเลือกวันและเวลา');
+
+      const tsIso = new Date(dtVal).toISOString();
+      closeModal('logModal');
+
+      if (id) {
+        callApi('updateLog', { logId: id, timestampIso: tsIso, note }, res => {
+          applyData(res.data);
+          showToast('อัปเดตรายการเรียบร้อย');
+        });
+      } else {
+        callApi('addLog', { timestampIso: tsIso, entryType: 'Manual', note }, res => {
+          applyData(res.data);
+          showToast('เพิ่มรายการย้อนหลังแล้ว');
+        });
+      }
+    }
+
+    function confirmDeleteLog(logId) {
+      if (!confirm('ต้องการลบรายการนี้ใช่หรือไม่?')) return;
+      callApi('deleteLog', logId, res => {
+        applyData(res.data);
+        showToast('ลบรายการแล้ว');
+      });
+    }
+
+    function openCycleModal() {
+      document.getElementById('cycleNoteInput').value = '';
+      document.getElementById('cycleModal').classList.add('open');
+    }
+
+    function confirmNewCycle() {
+      const note = document.getElementById('cycleNoteInput').value.trim() || 'เปลี่ยนอุปกรณ์ใหม่';
+      closeModal('cycleModal');
+      callApi('startNewCycle', note, res => {
+        applyData(res.data);
+        showToast('เริ่มรอบอุปกรณ์ใหม่เรียบร้อย');
+      });
+    }
+
+    function openSettingsModal() {
+      document.getElementById('setEquipName').value = state.settings.equipment_name || 'อุปกรณ์หลัก';
+      document.getElementById('setDailyLimit').value = state.settings.daily_limit || 0;
+      document.getElementById('setMinInterval').value = state.settings.min_interval_mins || 0;
+      document.getElementById('setTargetUses').value = state.settings.cycle_target_uses || 0;
+      document.getElementById('setTargetDays').value = state.settings.cycle_target_days || 0;
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function submitSettings() {
+      const payload = {
+        equipment_name: document.getElementById('setEquipName').value.trim() || 'อุปกรณ์หลัก',
+        daily_limit: Number(document.getElementById('setDailyLimit').value) || 0,
+        min_interval_mins: Number(document.getElementById('setMinInterval').value) || 0,
+        cycle_target_uses: Number(document.getElementById('setTargetUses').value) || 0,
+        cycle_target_days: Number(document.getElementById('setTargetDays').value) || 0
+      };
+      closeModal('settingsModal');
+      callApi('saveSettings', payload, res => {
+        state.settings = res.settings;
+        renderAll();
+        showToast('บันทึกการตั้งค่าแล้ว');
+      });
+    }
+
+    function appendNote(inputId, text) {
+      const el = document.getElementById(inputId);
+      el.value = el.value ? el.value + ' ' + text : text;
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    // Navigation
+    function switchView(viewName) {
+      state.view = viewName;
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + viewName).classList.add('active');
+      document.querySelectorAll('[data-view]').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-view') === viewName);
+      });
+      if (viewName === 'calendar') renderCalendar();
+      if (viewName === 'analytics') renderAnalytics();
+    }
+
+    // Live Interval Ticker
+    function updateLiveTimer() {
+      const heroCard = document.getElementById('heroCard');
+      const timerEl = document.getElementById('liveInterval');
+      const pillEl = document.getElementById('statusPill');
+
+      heroCard.classList.remove('warn-glow', 'danger-glow');
+      pillEl.className = 'status-pill';
+
+      const todayKey = toDateKey(new Date());
+      const todayLogs = state.logs.filter(l => l.date === todayKey);
+
+      if (state.logs.length === 0) {
+        timerEl.textContent = 'ยังไม่มีบันทึก';
+        pillEl.textContent = 'พร้อมเริ่มนับครั้งแรก';
+        return;
+      }
+
+      const lastLog = state.logs[state.logs.length - 1];
+      const diffSec = Math.max(0, Math.floor((Date.now() - new Date(lastLog.timestamp).getTime()) / 1000));
+      const d = Math.floor(diffSec / 86400);
+      const h = Math.floor((diffSec % 86400) / 3600);
+      const m = Math.floor((diffSec % 3600) / 60);
+      const s = diffSec % 60;
+
+      if (d > 0) timerEl.textContent = `${d} วัน ${h} ชม. ${m} น.`;
+      else if (h > 0) timerEl.textContent = `${h} ชม. ${m} น. ${String(s).padStart(2,'0')} วิ`;
+      else timerEl.textContent = `${m} น. ${String(s).padStart(2,'0')} วิ`;
+
+      const diffMins = Math.floor(diffSec / 60);
+      const { daily_limit, min_interval_mins } = state.settings;
+
+      if (daily_limit > 0 && todayLogs.length >= daily_limit) {
+        heroCard.classList.add('danger-glow');
+        pillEl.classList.add('danger');
+        pillEl.textContent = `เกินเป้าวันนี้ (${todayLogs.length}/${daily_limit} ครั้ง)`;
+      } else if (min_interval_mins > 0 && diffMins < min_interval_mins) {
+        heroCard.classList.add('warn-glow');
+        pillEl.classList.add('warn');
+        pillEl.textContent = `ยังไม่ครบระยะห่าง (รออีก ${min_interval_mins - diffMins} นาที)`;
+      } else {
+        pillEl.textContent = `ล่าสุดเมื่อ ${formatTime(lastLog.timestamp)}`;
+      }
+    }
+    setInterval(updateLiveTimer, 1000);
+
+    // Renderers
+    function renderAll() {
+      updateLiveTimer();
+      renderHome();
+      if (state.view === 'calendar') renderCalendar();
+      if (state.view === 'analytics') renderAnalytics();
+    }
+
+    function renderHome() {
+      const todayKey = toDateKey(new Date());
+      document.getElementById('todayDateLabel').textContent = formatThaiDate(todayKey);
+
+      const activeCycle = state.cycles[state.cycles.length - 1];
+      document.getElementById('cycleEquipName').textContent = state.settings.equipment_name || 'อุปกรณ์หลัก';
+      if (activeCycle) {
+        const days = Math.max(1, Math.ceil((Date.now() - new Date(activeCycle.startTime).getTime()) / 86400000));
+        document.getElementById('cycleBadge').textContent = `อุปกรณ์รอบที่ ${activeCycle.number}`;
+        document.getElementById('cycleStartText').textContent = `เริ่มเมื่อ ${new Date(activeCycle.startTime).toLocaleDateString('th-TH', { day:'numeric', month:'short', year:'2-digit' })}`;
+        document.getElementById('cycleUses').textContent = activeCycle.totalUses;
+        document.getElementById('cycleDays').textContent = days;
+
+        const tUses = state.settings.cycle_target_uses;
+        const tDays = state.settings.cycle_target_days;
+        const pWrap = document.getElementById('cycleProgressWrap');
+
+        if (tUses > 0 || tDays > 0) {
+          pWrap.style.display = 'block';
+          const pctUses = tUses > 0 ? (activeCycle.totalUses / tUses) * 100 : 0;
+          const pctDays = tDays > 0 ? (days / tDays) * 100 : 0;
+          const pct = Math.min(100, Math.round(Math.max(pctUses, pctDays)));
+          const fill = document.getElementById('cycleProgressFill');
+          fill.style.width = pct + '%';
+          fill.classList.toggle('warn', pct >= 85);
+
+          const labelParts = [];
+          if (tUses > 0) labelParts.push(`${activeCycle.totalUses}/${tUses} ครั้ง`);
+          if (tDays > 0) labelParts.push(`${days}/${tDays} วัน`);
+          document.getElementById('cycleProgressLeft').textContent = labelParts.join(' • ');
+          document.getElementById('cycleProgressRight').textContent = pct + '%';
+        } else {
+          pWrap.style.display = 'none';
+        }
+      }
+
+      const todayLogs = state.logs.filter(l => l.date === todayKey).reverse();
+      document.getElementById('todayCount').textContent = todayLogs.length;
+
+      const validIntervals = todayLogs.map(l => l.intervalMins).filter(m => m > 0);
+      const avgInt = validIntervals.length
+        ? Math.round(validIntervals.reduce((a, b) => a + b, 0) / validIntervals.length)
+        : 0;
+      document.getElementById('todayAvgInterval').textContent = validIntervals.length ? formatDuration(avgInt) : '-';
+
+      renderLogList('todayLogList', todayLogs, 'วันนี้ยังไม่มีการบันทึก');
+    }
+
+    function renderLogList(containerId, items, emptyMsg) {
+      const box = document.getElementById(containerId);
+      if (!items.length) {
+        box.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
+        return;
+      }
+      box.innerHTML = items.map(item => `
+        <div class="log-item">
+          <div>
+            <div class="log-time">
+              ${formatTime(item.timestamp)}
+              ${item.entryType === 'Manual' ? '<span class="log-tag">ย้อนหลัง</span>' : ''}
+            </div>
+            <div class="log-meta">
+              ห่าง ${formatDuration(item.intervalMins)}${item.note ? ' • ' + escapeHtml(item.note) : ''}
+            </div>
+          </div>
+          <div class="log-actions">
+            <button class="mini-btn" onclick='openLogModal(${JSON.stringify(item).replace(/'/g,"&#39;")})' title="แก้ไข">✏️</button>
+            <button class="mini-btn del" onclick="confirmDeleteLog('${item.id}')" title="ลบ">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    // Calendar View
+    function changeMonth(delta) {
+      state.calMonth += delta;
+      if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+      if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const titleDate = new Date(state.calYear, state.calMonth, 1);
+      document.getElementById('calMonthTitle').textContent = titleDate.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+
+      const firstDow = titleDate.getDay();
+      const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+      const todayKey = toDateKey(new Date());
+
+      const countByDate = {};
+      state.logs.forEach(l => { countByDate[l.date] = (countByDate[l.date] || 0) + 1; });
+
+      const cycleDates = new Set(state.cycles.map(c => toDateKey(new Date(c.startTime))));
+
+      let html = '';
+      for (let i = 0; i < firstDow; i++) html += '<div class="cal-day empty"></div>';
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${state.calYear}-${String(state.calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const cnt = countByDate[key] || 0;
+        const isToday = key === todayKey;
+        const isSel = key === state.selectedDate;
+        const hasCycle = cycleDates.has(key);
+
+        let bgStyle = '';
+        if (!isSel && cnt > 0) {
+          const alpha = Math.min(0.42, 0.1 + cnt * 0.05);
+          bgStyle = `style="background:rgba(59,130,246,${alpha});"`;
+        }
+
+        html += `
+          <button class="cal-day ${isToday ? 'today' : ''} ${isSel ? 'selected' : ''}" ${bgStyle} onclick="selectCalendarDate('${key}')">
+            ${hasCycle ? '<span class="cal-cycle-mark">🔄</span>' : ''}
+            <span>${d}</span>
+            ${cnt > 0 ? `<span class="cal-count">${cnt}</span>` : ''}
+          </button>
+        `;
+      }
+      document.getElementById('calGrid').innerHTML = html;
+      renderSelectedDayLogs();
+    }
+
+    function selectCalendarDate(key) {
+      state.selectedDate = key;
+      renderCalendar();
+    }
+
+    function renderSelectedDayLogs() {
+      document.getElementById('selectedDayTitle').textContent = 'รายการวันที่ ' + formatThaiDate(state.selectedDate);
+      const dayLogs = state.logs.filter(l => l.date === state.selectedDate).reverse();
+      renderLogList('selectedDayLogList', dayLogs, 'ไม่มีรายการในวันนี้');
+    }
+
+    // Analytics View
+    function setAnalyticsRange(days) {
+      state.analyticsDays = days;
+      document.querySelectorAll('.seg-btn').forEach(b => {
+        b.classList.toggle('active', Number(b.getAttribute('data-days')) === days);
+      });
+      renderAnalytics();
+    }
+
+    function renderAnalytics() {
+      const days = state.analyticsDays;
+      const now = new Date();
+      const labels = [];
+      const keys = [];
+      for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        keys.push(toDateKey(d));
+        labels.push(d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }));
+      }
+
+      const keySet = new Set(keys);
+      const filtered = state.logs.filter(l => keySet.has(l.date));
+
+      const total = filtered.length;
+      const avgDay = (total / days).toFixed(1);
+      const ints = filtered.map(l => l.intervalMins).filter(m => m > 0);
+      const avgInt = ints.length ? Math.round(ints.reduce((a, b) => a + b, 0) / ints.length) : 0;
+
+      const hourBuckets = {};
+      filtered.forEach(l => {
+        const h = new Date(l.timestamp).getHours();
+        hourBuckets[h] = (hourBuckets[h] || 0) + 1;
+      });
+      let peakHour = '-';
+      let maxH = 0;
+      Object.entries(hourBuckets).forEach(([h, c]) => {
+        if (c > maxH) { maxH = c; peakHour = `${String(h).padStart(2,'0')}:00 น.`; }
+      });
+
+      document.getElementById('anTotal').textContent = total;
+      document.getElementById('anAvgDay').textContent = avgDay;
+      document.getElementById('anAvgInt').textContent = ints.length ? formatDuration(avgInt) : '-';
+      document.getElementById('anPeakHour').textContent = peakHour;
+
+      const countsMap = {};
+      filtered.forEach(l => { countsMap[l.date] = (countsMap[l.date] || 0) + 1; });
+      const dataPoints = keys.map(k => countsMap[k] || 0);
+
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const textColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+
+      const ctx = document.getElementById('trendChart').getContext('2d');
+      if (state.chart) state.chart.destroy();
+
+      state.chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'จำนวนครั้ง',
+            data: dataPoints,
+            backgroundColor: isDark ? 'rgba(96, 165, 250, 0.72)' : 'rgba(59, 130, 246, 0.72)',
+            borderRadius: 8,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: textColor, maxTicksLimit: 7 }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { stepSize: 1, color: textColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      const cycles = state.cycles;
+      if (cycles.length) {
+        const totalUsesAll = cycles.reduce((s, c) => s + c.totalUses, 0);
+        const totalDaysAll = cycles.reduce((s, c) => {
+          const endMs = c.endTime ? new Date(c.endTime).getTime() : Date.now();
+          return s + Math.max(1, Math.ceil((endMs - new Date(c.startTime).getTime()) / 86400000));
+        }, 0);
+
+        document.getElementById('anCycleAvgUses').textContent = (totalUsesAll / cycles.length).toFixed(1);
+        document.getElementById('anCycleAvgDays').textContent = (totalDaysAll / cycles.length).toFixed(1);
+
+        const histHtml = [...cycles].reverse().map(c => {
+          const startStr = new Date(c.startTime).toLocaleDateString('th-TH', { day:'numeric', month:'short', year:'2-digit' });
+          const endMs = c.endTime ? new Date(c.endTime).getTime() : Date.now();
+          const dCount = Math.max(1, Math.ceil((endMs - new Date(c.startTime).getTime()) / 86400000));
+          return `
+            <div class="log-item">
+              <div>
+                <div class="log-time">รอบที่ ${c.number} ${!c.endTime ? '<span class="log-tag">ปัจจุบัน</span>' : ''}</div>
+                <div class="log-meta">เริ่ม ${startStr} • ${dCount} วัน${c.note ? ' • ' + escapeHtml(c.note) : ''}</div>
+              </div>
+              <strong style="font-size:1.05rem;">${c.totalUses} ครั้ง</strong>
+            </div>
+          `;
+        }).join('');
+        document.getElementById('cycleHistoryList').innerHTML = histHtml;
+      }
+    }
+
+    // Boot
+    loadData();
+  </script>
+</body>
+</html>
