@@ -965,8 +965,16 @@
       }
     }
 
+    // คำนวณ date ใหม่จาก timestamp โดยตรง เพื่อตัดปัญหา Timezone/รูปแบบวันที่ใน Google Sheets
     function applyData(data) {
-      state.logs = (data.logs || []).sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+      state.logs = (data.logs || [])
+        .filter(l => l && l.timestamp && !isNaN(new Date(l.timestamp).getTime()))
+        .map(l => ({
+          ...l,
+          date: toDateKey(new Date(l.timestamp))
+        }))
+        .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+
       state.cycles = (data.cycles || []).sort((a, b) => a.number - b.number);
       if (data.settings) state.settings = data.settings;
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) {}
