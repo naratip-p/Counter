@@ -37,7 +37,9 @@
       --success: #10b981;
       --input-bg: rgba(255, 255, 255, 0.7);
       --chip-bg: rgba(255, 255, 255, 0.55);
-      --dock-bg: rgba(255, 255, 255, 0.82);
+      --dock-bg: rgba(255, 255, 255, 0.76);
+      --fade-solid: rgba(226, 236, 254, 0.96);
+      --fade-mid: rgba(226, 236, 254, 0.72);
     }
 
     [data-theme="dark"] {
@@ -59,7 +61,9 @@
       --success: #34d399;
       --input-bg: rgba(15, 23, 42, 0.65);
       --chip-bg: rgba(255, 255, 255, 0.08);
-      --dock-bg: rgba(15, 23, 42, 0.84);
+      --dock-bg: rgba(15, 23, 42, 0.8);
+      --fade-solid: rgba(11, 17, 32, 0.96);
+      --fade-mid: rgba(11, 17, 32, 0.72);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -98,7 +102,7 @@
     .app-shell {
       max-width: 1080px;
       margin: 0 auto;
-      padding: calc(14px + env(safe-area-inset-top)) 16px calc(116px + env(safe-area-inset-bottom));
+      padding: calc(14px + env(safe-area-inset-top)) 16px calc(120px + env(safe-area-inset-bottom));
     }
 
     .glass {
@@ -182,7 +186,7 @@
     @media (min-width: 880px) {
       .app-shell { padding: 24px 24px 40px; }
       .desktop-nav { display: flex; }
-      .mobile-dock { display: none !important; }
+      .mobile-dock, .mobile-bottom-fade { display: none !important; }
       .home-grid {
         grid-template-columns: 1.05fr 0.95fr;
         grid-template-areas:
@@ -391,31 +395,40 @@
 
     .chart-wrap { position: relative; height: 240px; width: 100%; }
 
-    /* Mobile Anchored Glass Bar (Full-Width Bottom) */
-    .mobile-dock {
+    /* Bottom Gradient Mask (บังข้อความที่เลื่อนใต้แถบลอย) */
+    .mobile-bottom-fade {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      width: 100%;
-      max-width: none;
-      transform: none;
+      height: calc(108px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, var(--fade-solid) 0%, var(--fade-mid) 52%, transparent 100%);
+      pointer-events: none;
+      z-index: 35;
+    }
+
+    /* Mobile Floating Dock */
+    .mobile-dock {
+      position: fixed;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 420px;
       display: flex;
       justify-content: space-around;
-      gap: 8px;
-      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-      border-radius: 28px 28px 0 0;
+      padding: 8px;
+      border-radius: 28px;
       background: var(--dock-bg);
-      backdrop-filter: blur(32px) saturate(200%);
-      -webkit-backdrop-filter: blur(32px) saturate(200%);
-      border: none;
-      border-top: 1px solid var(--glass-border);
-      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.08);
+      backdrop-filter: blur(28px) saturate(200%);
+      -webkit-backdrop-filter: blur(28px) saturate(200%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.65);
       z-index: 40;
     }
     .dock-btn {
       flex: 1; border: none; background: transparent; color: var(--text-sub);
-      padding: 8px 6px; border-radius: 18px; cursor: pointer;
+      padding: 8px 6px; border-radius: 20px; cursor: pointer;
       display: flex; flex-direction: column; align-items: center; gap: 2px;
       font-family: inherit; font-size: 0.72rem; font-weight: 600;
     }
@@ -689,7 +702,8 @@
     </section>
   </div>
 
-  <!-- Mobile Anchored Glass Bar -->
+  <!-- Bottom Gradient Mask + Mobile Floating Dock -->
+  <div class="mobile-bottom-fade" aria-hidden="true"></div>
   <nav class="mobile-dock">
     <button class="dock-btn active" data-view="home" onclick="switchView('home')">
       <span class="ico">🏠</span><span>หน้าหลัก</span>
