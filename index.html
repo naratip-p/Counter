@@ -37,7 +37,7 @@
       --success: #10b981;
       --input-bg: rgba(255, 255, 255, 0.7);
       --chip-bg: rgba(255, 255, 255, 0.55);
-      --dock-bg: rgba(255, 255, 255, 0.65);
+      --dock-bg: rgba(255, 255, 255, 0.82);
     }
 
     [data-theme="dark"] {
@@ -59,7 +59,7 @@
       --success: #34d399;
       --input-bg: rgba(15, 23, 42, 0.65);
       --chip-bg: rgba(255, 255, 255, 0.08);
-      --dock-bg: rgba(15, 23, 42, 0.74);
+      --dock-bg: rgba(15, 23, 42, 0.84);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -98,7 +98,7 @@
     .app-shell {
       max-width: 1080px;
       margin: 0 auto;
-      padding: calc(14px + env(safe-area-inset-top)) 16px calc(104px + env(safe-area-inset-bottom));
+      padding: calc(14px + env(safe-area-inset-top)) 16px calc(116px + env(safe-area-inset-bottom));
     }
 
     .glass {
@@ -391,16 +391,26 @@
 
     .chart-wrap { position: relative; height: 240px; width: 100%; }
 
-    /* Mobile Floating Dock */
+    /* Mobile Anchored Glass Bar (Full-Width Bottom) */
     .mobile-dock {
-      position: fixed; bottom: calc(14px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
-      width: calc(100% - 32px); max-width: 420px;
-      display: flex; justify-content: space-around; padding: 8px;
-      border-radius: 26px; background: var(--dock-bg);
-      backdrop-filter: blur(28px) saturate(200%);
-      -webkit-backdrop-filter: blur(28px) saturate(200%);
-      border: 1px solid var(--glass-border);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.18);
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      max-width: none;
+      transform: none;
+      display: flex;
+      justify-content: space-around;
+      gap: 8px;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      border-radius: 28px 28px 0 0;
+      background: var(--dock-bg);
+      backdrop-filter: blur(32px) saturate(200%);
+      -webkit-backdrop-filter: blur(32px) saturate(200%);
+      border: none;
+      border-top: 1px solid var(--glass-border);
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.08);
       z-index: 40;
     }
     .dock-btn {
@@ -679,7 +689,7 @@
     </section>
   </div>
 
-  <!-- Mobile Floating Glass Dock -->
+  <!-- Mobile Anchored Glass Bar -->
   <nav class="mobile-dock">
     <button class="dock-btn active" data-view="home" onclick="switchView('home')">
       <span class="ico">🏠</span><span>หน้าหลัก</span>
@@ -923,7 +933,7 @@
       return el;
     }
 
-    // Fetch API Helpers (text/plain avoids CORS preflight on Apps Script)
+    // Fetch API Helpers
     async function callApi(action, payload, onSuccess, retryLabel = 'ลองใหม่') {
       setSync(true, 'กำลังบันทึก...');
       try {
@@ -965,7 +975,6 @@
       }
     }
 
-    // คำนวณ date ใหม่จาก timestamp โดยตรง เพื่อตัดปัญหา Timezone/รูปแบบวันที่ใน Google Sheets
     function applyData(data) {
       state.logs = (data.logs || [])
         .filter(l => l && l.timestamp && !isNaN(new Date(l.timestamp).getTime()))
@@ -981,7 +990,6 @@
       renderAll();
     }
 
-    // Load cached data immediately for instant startup
     (function bootCache() {
       try {
         const raw = localStorage.getItem(CACHE_KEY);
